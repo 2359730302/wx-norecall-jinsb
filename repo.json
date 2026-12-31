@@ -1,0 +1,17 @@
+{
+ "name": "WXNoRecall",
+ "description": "微信防撤回（jinsb 插件源）",
+ "packages": [
+  {
+   "id": "com.local.wxnorecall",
+   "name": "微信防撤回",
+   "version": "1.0",
+   "author": "WXNoRecall",
+   "description": "拦截微信撤回指令，被撤回的消息原样保留，无任何提示，特征极低。",
+   "section": "Apps",
+   "app": "com.tencent.xin",
+   "prefs": [],
+   "script": "// WXNoRecall (jinsb) — 微信防撤回\n// 运行在微信 App 内（见 package.json 的 \"app\": \"com.tencent.xin\"）。\n//\n// 原理：微信 iOS 版的撤回指令由下面两个类的 onRevokeMsg: 处理\n//   - MessageRevokeMgr      单条撤回\n//   - MessageBatchRevokeMgr 批量撤回\n// hook 后不调用原实现，微信「删除原消息」的逻辑被跳过，被撤回的消息自然保留。\n//\n// 特征极低：不插入任何文案、不解析消息内容、不联网、不读写数据库。\n\nconst TARGETS = [\"MessageRevokeMgr\", \"MessageBatchRevokeMgr\"];\nlet blocked = 0;\n\nfor (const name of TARGETS) {\n  if (!cls(name)) {\n    log(\"[WXNR]\", name, \"not found in this WeChat build\");\n    continue;\n  }\n  hook(name, \"onRevokeMsg:\", (self, orig, msg) => {\n    // 关键：不调用 orig()，撤回指令直接失效\n    log(\"[WXNR] blocked a revoke in\", name);\n    // onRevokeMsg: 返回 void，无需返回值\n  });\n  blocked++;\n}\n\nif (!blocked) {\n  log(\"[WXNR] no revoke class found — WeChat 可能已改名；用 jinsb 控制台 dump 类重新定位\");\n} else {\n  log(\"[WXNR] ready:\", blocked, \"class(es) hooked. 让好友发条消息再撤回即可验证。\");\n}\n"
+  }
+ ]
+}
